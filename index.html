@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d2540">
+<title>Arrow Beat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#243055;
+  --cream:#fff4da;
+  --butter:#ffc83d;
+  --coral:#ef5b45;
+  --mint:#7bd3b0;
+  --ink:#1d2540;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:var(--ink);
+  color:var(--cream);
+  font-family:'Baloo 2',ui-rounded,system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:17px;line-height:1.45;font-weight:400;
+  overflow:hidden;
+}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+canvas{display:block;background:var(--navy);border-radius:12px;touch-action:none}
+
+/* Nút */
+.btn{
+  font:inherit;font-size:17px;
+  padding:12px 18px;
+  border-radius:12px;
+  border:2px solid var(--ink);
+  background:var(--cream);color:var(--ink);
+  cursor:pointer;
+}
+.btn:hover{filter:brightness(.95)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.tab:focus-visible{outline:3px solid var(--butter);outline-offset:2px}
+.btn.primary{background:var(--coral);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--cream);border:1.5px solid rgba(255,244,218,.4);padding:9px 14px;font-size:15px}
+.btn.ghost:hover{background:rgba(255,244,218,.08);filter:none}
+.btn.wide{width:100%;margin-top:16px;font-size:19px;padding:14px}
+
+input{
+  font:inherit;width:100%;
+  padding:11px 13px;border-radius:12px;
+  border:2px solid var(--ink);
+  background:#fffaf0;color:var(--ink);
+}
+input:focus{outline:3px solid var(--coral);outline-offset:1px}
+
+/* Lớp phủ */
+.overlay{
+  position:fixed;inset:0;z-index:5;
+  background:rgba(29,37,64,.96);
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;overflow:auto;
+}
+.hide{display:none!important}
+
+/* Menu: canh trái, ngang chia hai cột */
+.wrap{width:min(960px,100%);display:grid;grid-template-columns:1fr;gap:28px;margin:auto 0}
+body.land .wrap{grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+h1{margin:0 0 6px;font-size:44px;font-weight:800;line-height:1.15}
+h1 span{color:var(--butter)}
+.lead{margin:0 0 22px;opacity:.78}
+.label{font-size:14px;opacity:.65;margin:0 0 8px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{text-align:left;padding:12px 14px}
+.mode b{display:block;font-weight:600;font-size:19px}
+.mode small{display:block;font-size:14px;opacity:.7}
+.mode.sel{background:var(--butter);outline:3px solid var(--cream);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+/* Xếp hạng */
+.tabs{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+.tab{
+  font:inherit;font-size:16px;background:none;border:0;border-bottom:3px solid transparent;
+  color:inherit;opacity:.6;padding:6px 0;cursor:pointer;
+}
+.tab.on{opacity:1;border-bottom-color:var(--butter)}
+ol.list{list-style:none;margin:0;padding:0}
+ol.list li{
+  display:grid;grid-template-columns:28px 1fr auto;gap:8px;
+  padding:8px;border-bottom:1px solid rgba(255,244,218,.14);
+}
+ol.list .sc{text-align:right}
+ol.list li.hl{background:var(--butter);color:var(--ink);border-radius:8px;border-bottom-color:transparent}
+.empty{opacity:.7;padding:12px 0}
+
+/* Thẻ kem */
+.card{
+  background:var(--cream);color:var(--ink);
+  border:2px solid var(--ink);border-radius:16px;
+  padding:22px;width:min(440px,100%);max-height:92vh;overflow:auto;
+  margin:auto;
+}
+.card h2{margin:0 0 6px;font-size:28px;font-weight:800;line-height:1.25}
+.card p{margin:0 0 10px}
+.card ol.list li{border-bottom-color:rgba(29,37,64,.15)}
+.card .tab.on{border-bottom-color:var(--coral)}
+.card .btn.ghost{color:var(--ink);border-color:rgba(29,37,64,.4)}
+.card .btn.ghost:hover{background:rgba(29,37,64,.06)}
+.actions{display:flex;gap:8px;margin-top:16px}
+.actions .btn{flex:1}
+.big{font-size:64px;line-height:1;margin:8px 0 4px}
+.meta{opacity:.75;margin-bottom:6px}
+.record{color:var(--coral);min-height:1.4em;margin-bottom:8px}
+.saverow{display:flex;gap:8px;margin:10px 0 4px}
+.saverow .btn{white-space:nowrap}
+.msg{min-height:1.4em;font-size:15px;opacity:.8;margin-bottom:8px}
+.how{padding-left:20px;margin:10px 0 0}
+.how li{margin-bottom:8px}
+.sub{margin:14px 0 4px;font-size:15px;opacity:.7}
+
+@media(max-width:640px){
+  h1{font-size:36px}
+  .card{padding:18px}
+  .big{font-size:54px}
+}
+</style>
+</head>
+<body>
+
+<div id="stage"><canvas id="game"></canvas></div>
+
+<!-- Menu -->
+<div class="overlay" id="menu">
+  <div class="wrap">
+    <section>
+      <h1>Arrow <span>Beat</span></h1>
+      <p class="lead">Nhấn khi mũi tên sắp chạm vạch, theo nhịp nhạc disco.</p>
+      <div class="label">Chế độ</div>
+      <div class="modes" id="modes">
+        <button class="btn mode sel" data-mode="30"><b>30 giây</b><small>Thử thách điểm</small></button>
+        <button class="btn mode" data-mode="45"><b>45 giây</b><small>Thử thách điểm</small></button>
+        <button class="btn mode" data-mode="60"><b>1 phút</b><small>Thử thách điểm</small></button>
+        <button class="btn mode" data-mode="classic"><b>Cổ điển</b><small>Dừng khi lỡ 15 nốt</small></button>
+      </div>
+      <button class="btn primary wide" id="start">Bắt đầu</button>
+      <div class="row">
+        <button class="btn ghost" id="howBtn">Cách chơi</button>
+        <button class="btn ghost" id="soundBtn"></button>
+        <button class="btn ghost" id="musicBtn"></button>
+        <button class="btn ghost" id="layoutBtn"></button>
+      </div>
+    </section>
+    <section>
+      <div class="label">Xếp hạng</div>
+      <div class="tabs" id="tabs"></div>
+      <div id="menuBoard"></div>
+    </section>
+  </div>
+</div>
+
+<!-- Cách chơi -->
+<div class="overlay hide" id="how">
+  <div class="card">
+    <h2>Cách chơi</h2>
+    <ol class="how">
+      <li>Nốt mũi tên rơi xuống ô sáng. Nhấn khi nốt chạm ô để ghi điểm. Nhấn sớm một chút cũng được.</li>
+      <li>Phím: mũi tên hoặc A, W, S, D. Trên điện thoại, chạm thẳng vào cột tương ứng.</li>
+      <li>Nhân vật nhảy theo phím bạn nhấn: trái, lên, xuống, phải mỗi phím một điệu.</li>
+      <li>Chuẩn 300 điểm, Tốt 200, Được 100. Nốt nền tối được nhân 3.</li>
+      <li>Chuỗi 10 nhân x1,2; chuỗi 20 nhân x1,5; chuỗi 40 nhân x2. Để nốt trôi mất sẽ mất chuỗi; nhấn hụt thì không bị phạt.</li>
+      <li>Chế độ cổ điển dừng khi lỡ 15 nốt. P hoặc Esc để tạm dừng.</li>
+    </ol>
+    <div class="actions"><button class="btn primary" id="howClose">Đã hiểu</button></div>
+  </div>
+</div>
+
+<!-- Tạm dừng -->
+<div class="overlay hide" id="pauseOv">
+  <div class="card">
+    <h2>Tạm dừng</h2>
+    <p>Ván chơi đang được giữ nguyên.</p>
+    <div class="actions">
+      <button class="btn primary" id="resume">Tiếp tục</button>
+      <button class="btn" id="pauseMenu">Về menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Kết thúc -->
+<div class="overlay hide" id="end">
+  <div class="card">
+    <h2 id="endTitle">Hết giờ</h2>
+    <div class="big" id="endScore">0</div>
+    <div class="meta" id="endMeta"></div>
+    <div class="meta" id="endStats"></div>
+    <div class="record" id="endRecord"></div>
+    <div id="saveBlock">
+      <div class="saverow">
+        <input id="saveName" maxlength="12" placeholder="Tên của bạn" autocomplete="off">
+        <button class="btn primary" id="saveBtn">Lưu điểm</button>
+      </div>
+      <div class="msg" id="saveMsg"></div>
+    </div>
+    <div class="sub" id="endBoardTitle"></div>
+    <div id="endBoard"></div>
+    <div class="actions">
+      <button class="btn primary" id="retry">Chơi lại</button>
+      <button class="btn" id="endMenu">Về menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ========== Tiện ích ========== */
+const $ = id => document.getElementById(id);
+const cv = $('game');
+const g = cv.getContext('2d');
+const TAU = Math.PI * 2;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+const FONT = "'Baloo 2', 'Be Vietnam Pro', 'Segoe UI', Roboto, system-ui, sans-serif";
+const C = {
+  navy: '#243055', cream: '#fff4da', butter: '#ffc83d',
+  coral: '#ef5b45', mint: '#7bd3b0', ink: '#1d2540'
+};
+const MODES = ['30', '45', '60', 'classic'];
+const modeLabel = m => m === 'classic' ? 'Cổ điển' : (m === '60' ? '1 phút' : m + ' giây');
+const esc = s => String(s).replace(/[&<>"']/g, ch =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const fmtMult = m => 'x' + String(m).replace('.', ',');
+
+/* ========== Hằng số trò chơi ========== */
+const TRAVEL = 1700;            // ms để một nốt rơi từ trên xuống vạch (chậm hơn = dễ nhìn hơn)
+const WIN = { perfect: 150, great: 260, good: 380 };   // cửa sổ chấm điểm (ms)
+const EARLY = 900;        // được nhấn SỚM tối đa bao nhiêu ms trước khi nốt chạm ô (cho dễ chơi)
+const EARLY_EASE = 0.4;   // nhấn sớm bị tính độ lệch nhẹ hơn nhấn trễ
+const LANE_COLORS = [C.coral, C.mint, C.cream, C.butter];
+const LANE_DIR = [Math.PI, -Math.PI / 2, Math.PI / 2, 0];   // trái, lên, xuống, phải
+const LANE_NAMES = ['Trái', 'Lên', 'Xuống', 'Phải'];
+const KEYMAP = {
+  ArrowLeft: 0, KeyA: 0, ArrowUp: 1, KeyW: 1,
+  ArrowDown: 2, KeyS: 2, ArrowRight: 3, KeyD: 3
+};
+const MAX_MISS = 15;
+
+/* ========== Lưu trữ (có bản dự phòng trong bộ nhớ) ========== */
+const mem = {};
+function lsGet(k) {
+  try { const v = localStorage.getItem(k); if (v !== null) return v; } catch (e) {}
+  return k in mem ? mem[k] : null;
+}
+function lsSet(k, v) {
+  mem[k] = v;
+  try { localStorage.setItem(k, v); } catch (e) {}
+}
+const BOARD_KEY = 'arrowBeatBoards3', NAME_KEY = 'arrowBeatName', PREF_KEY = 'arrowBeatPrefs';
+
+let prefs = { sound: true, music: true, layout: 'auto' };
+try {
+  const p = JSON.parse(lsGet(PREF_KEY) || 'null');
+  if (p && typeof p === 'object') {
+    prefs.sound = p.sound !== false;
+    prefs.music = p.music !== false;
+    prefs.layout = ['auto', 'port', 'land'].includes(p.layout) ? p.layout : 'auto';
+  }
+} catch (e) {}
+const savePrefs = () => lsSet(PREF_KEY, JSON.stringify(prefs));
+
+function loadBoards() {
+  let b = null;
+  try { b = JSON.parse(lsGet(BOARD_KEY) || 'null'); } catch (e) {}
+  if (!b || typeof b !== 'object') {
+    b = {};
+    // chuyển điểm cũ (nếu có) sang bảng mới
+    const map = { '30 giây': '30', '45 giây': '45', '60 giây': '60', 'Cổ điển': 'classic' };
+    try {
+      const old = JSON.parse(lsGet('arrowBeatLeaderboardV2') || '[]');
+      if (Array.isArray(old)) old.forEach(v => {
+        const m = v && map[v.modeLabel];
+        if (m && typeof v.score === 'number') {
+          (b[m] = b[m] || []).push({
+            id: 'o' + (v.date || 0) + Math.random(),
+            name: String(v.name || '').slice(0, 12) || 'Ẩn danh',
+            score: Math.floor(v.score)
+          });
+        }
+      });
+    } catch (e) {}
+  }
+  MODES.forEach(m => {
+    if (!Array.isArray(b[m])) b[m] = [];
+    b[m] = b[m].filter(v => v && typeof v.score === 'number')
+      .sort((x, y) => y.score - x.score).slice(0, 10);
+  });
+  return b;
+}
+let boards = loadBoards();
+const saveBoards = () => lsSet(BOARD_KEY, JSON.stringify(boards));
+
+function renderBoard(el, mode, hi) {
+  const a = boards[mode];
+  if (!a.length) {
+    el.innerHTML = '<div class="empty">Chưa có điểm ở chế độ này. Chơi một ván rồi chọn "Lưu điểm".</div>';
+    return;
+  }
+  el.innerHTML = '<ol class="list">' + a.map((v, i) =>
+    `<li class="${v.id === hi ? 'hl' : ''}"><span>${i + 1}</span><span>${esc(v.name)}</span><span class="sc">${v.score}</span></li>`
+  ).join('') + '</ol>';
+}
+
+/* ========== Âm thanh và nhạc nền theo nhịp ========== */
+let ac = null, noiseBuf = null;
+function getCtx() {
+  try {
+    if (!ac) {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return null;
+      ac = new A();
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  } catch (e) { return null; }
+}
+function audio() { return prefs.sound ? getCtx() : null; }
+function tone(f1, f2, dur, type, vol) {
+  const a = audio();
+  if (!a) return;
+  try {
+    const o = a.createOscillator(), gn = a.createGain(), t = a.currentTime;
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f1, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    gn.gain.setValueAtTime(vol || 0.06, t);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(gn); gn.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  } catch (e) {}
+}
+const sfx = {
+  perfect: () => tone(880, 1320, 0.1, 'sine', 0.08),
+  great: () => tone(660, 880, 0.09, 'sine', 0.07),
+  good: () => tone(520, 600, 0.08, 'triangle', 0.06),
+  miss: () => tone(180, 90, 0.14, 'sawtooth', 0.05),
+  end: () => tone(440, 220, 0.4, 'triangle', 0.07)
+};
+
+// Nhạc nền disco chạy theo lưới nhịp: 120 BPM, mỗi bước = một nốt móc đơn (250ms), nốt mũi tên chạm vạch đúng bước nhịp
+const STEP = 250, ARR0 = 300;
+const CHORDS = [   // Am - F - C - G, mỗi hợp âm một ô nhịp (8 bước)
+  { root: 110.00, notes: [220.00, 261.63, 329.63] },
+  { root: 87.31,  notes: [174.61, 220.00, 261.63] },
+  { root: 130.81, notes: [261.63, 329.63, 392.00] },
+  { root: 98.00,  notes: [196.00, 246.94, 293.66] }
+];
+const MUS = { bus: null, A0: 0, m: 0, on: false, noise: null };
+
+function musBus(a) {
+  if (!MUS.bus) {
+    const comp = a.createDynamicsCompressor(), gn = a.createGain();
+    gn.gain.value = 0.9;
+    gn.connect(comp); comp.connect(a.destination);
+    MUS.bus = gn;
+  }
+  return MUS.bus;
+}
+function noiseBuffer(a) {
+  if (!MUS.noise) {
+    MUS.noise = a.createBuffer(1, Math.floor(a.sampleRate * 0.3), a.sampleRate);
+    const d = MUS.noise.getChannelData(0);
+    for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+  }
+  return MUS.noise;
+}
+function env(gn, t, vol, att, dur) {
+  gn.gain.setValueAtTime(0.0001, t);
+  gn.gain.linearRampToValueAtTime(vol, t + att);
+  gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+}
+function iKick(a, t) {
+  const o = a.createOscillator(), gn = a.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(155, t);
+  o.frequency.exponentialRampToValueAtTime(45, t + 0.14);
+  env(gn, t, 0.42, 0.003, 0.2);
+  o.connect(gn); gn.connect(musBus(a));
+  o.start(t); o.stop(t + 0.22);
+}
+function iClap(a, t) {
+  for (let k = 0; k < 3; k++) {
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), gn = a.createGain(), tt = t + k * 0.011;
+    s.buffer = noiseBuffer(a);
+    f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.9;
+    env(gn, tt, 0.13, 0.002, k === 2 ? 0.13 : 0.03);
+    s.connect(f); f.connect(gn); gn.connect(musBus(a));
+    s.start(tt); s.stop(tt + 0.15);
+  }
+}
+function iHat(a, t, open) {
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), gn = a.createGain();
+  s.buffer = noiseBuffer(a);
+  f.type = 'highpass'; f.frequency.value = 7000;
+  env(gn, t, open ? 0.07 : 0.05, 0.002, open ? 0.13 : 0.04);
+  s.connect(f); f.connect(gn); gn.connect(musBus(a));
+  s.start(t); s.stop(t + 0.16);
+}
+function iBass(a, t, f) {
+  const o = a.createOscillator(), lp = a.createBiquadFilter(), gn = a.createGain();
+  o.type = 'sawtooth'; o.frequency.value = f;
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(260, t + 0.2);
+  env(gn, t, 0.17, 0.008, 0.2);
+  o.connect(lp); lp.connect(gn); gn.connect(musBus(a));
+  o.start(t); o.stop(t + 0.24);
+}
+function iStab(a, t, notes) {
+  for (const f of notes) {
+    for (const det of [0.996, 1.004]) {
+      const o = a.createOscillator(), lp = a.createBiquadFilter(), gn = a.createGain();
+      o.type = 'square'; o.frequency.value = f * det;
+      lp.type = 'lowpass'; lp.frequency.value = 2200;
+      env(gn, t, 0.022, 0.006, 0.2);
+      o.connect(lp); lp.connect(gn); gn.connect(musBus(a));
+      o.start(t); o.stop(t + 0.24);
+    }
+  }
+}
+function iPluck(a, t, f) {
+  const o = a.createOscillator(), o2 = a.createOscillator(), gn = a.createGain();
+  o.type = 'triangle'; o.frequency.value = f;
+  o2.type = 'sine'; o2.frequency.value = f * 2;
+  env(gn, t, 0.07, 0.004, 0.22);
+  o.connect(gn); o2.connect(gn); gn.connect(musBus(a));
+  o.start(t); o2.start(t); o.stop(t + 0.26); o2.stop(t + 0.26);
+}
+const ARP = [0, 1, 2, 1, 2, 1, 0, 2];
+const LEAD = [440.00, 523.25, 587.33, 659.25, 783.99];   // Am pentatonic
+const LEAD_PAT = [0, -1, 2, -1, 3, 2, -1, 1, 4, -1, 3, -1, 2, 1, -1, 0];
+
+function playStep(a, t, m) {
+  const idx = ((m % 32) + 32) % 32, bar = idx >> 3, pos = idx & 7;
+  const ch = CHORDS[bar];
+  const lvl = S.combo >= 40 ? 3 : S.combo >= 20 ? 2 : S.combo >= 10 ? 1 : 0;
+  if (pos % 2 === 0) iKick(a, t);
+  if (pos === 2 || pos === 6) iClap(a, t);
+  if (pos % 2 === 1) iHat(a, t, pos === 7);
+  iBass(a, t, pos % 2 === 0 ? ch.root : ch.root * 2);
+  if (lvl >= 1 && (pos === 3 || pos === 7 || (pos === 0 && bar % 2 === 0))) iStab(a, t, ch.notes);
+  if (lvl >= 2) iPluck(a, t, ch.notes[ARP[pos]] * 2);
+  if (lvl >= 3) {
+    iHat(a, t + STEP / 2000, false);
+    const li = LEAD_PAT[(bar % 2) * 8 + pos];
+    if (li >= 0) iPluck(a, t, LEAD[li]);
+  }
+}
+function musicBegin() {
+  MUS.on = false;
+  if (!prefs.music) return;
+  const a = getCtx();
+  if (!a) return;
+  MUS.A0 = a.currentTime - S.t / 1000;
+  MUS.m = -4;                      // 4 bước dạo đầu trước nốt đầu tiên
+  MUS.on = true;
+}
+function musicTick() {
+  if (!MUS.on) return;
+  if (!prefs.music || !ac) { MUS.on = false; return; }
+  const target = ac.currentTime - S.t / 1000;
+  if (Math.abs(target - MUS.A0) > 0.04) MUS.A0 = target;   // theo kịp khi khung hình bị giật
+  for (let guard = 0; guard < 8; guard++) {
+    const ta = MUS.A0 + (ARR0 + MUS.m * STEP) / 1000;
+    if (ta > ac.currentTime + 0.35) break;
+    if (ta >= ac.currentTime - 0.05) playStep(ac, ta, MUS.m);
+    MUS.m++;
+  }
+}
+function musicPreview() {
+  const a = getCtx();
+  if (!a || !prefs.music) return;
+  const t = a.currentTime + 0.02;
+  iKick(a, t); iBass(a, t, 110); iStab(a, t + 0.25, CHORDS[0].notes); iClap(a, t + 0.25);
+}
+
+/* ========== Trạng thái ========== */
+let W = 480, H = 760, pxScale = 1, layout = 'port';
+let stars = [];
+const G = {};
+
+function geo() {
+  if (layout === 'port') {
+    G.laneW = 100; G.x0 = (W - 400) / 2; G.judge = H - 250;
+    G.dance = { x: W / 2, s: 1.3 };
+  } else {
+    G.laneW = 130; G.x0 = (W - 520) / 2; G.judge = H - 110;
+    G.dance = { x: W - 110, s: 1.8 };
+  }
+  G.ground = H - 30;
+  G.ball = { y: 86, r: layout === 'port' ? 31 : 36 };
+  G.bannerY = 160;
+  G.size = Math.min(G.laneW * 0.66, 76);
+  G.lineY = G.judge + G.size / 2 + 8;
+  G.floorTop = G.lineY + 6;
+  G.floorRows = layout === 'port' ? 5 : 3;
+  G.start = -50;
+  G.speed = (G.judge - G.start) / TRAVEL;   // px mỗi ms
+}
+const laneX = i => G.x0 + G.laneW * (i + 0.5);
+
+const S = {
+  phase: 'menu', mode: '30', duration: 30,
+  t: 0, stepIdx: 0,
+  score: 0, combo: 0, maxCombo: 0,
+  counts: { perfect: 0, great: 0, good: 0, miss: 0 },
+  notes: [], absorb: [], dots: [], rings: [], pops: [],
+  laneHit: [0, 0, 0, 0], banner: null, shake: 0,
+  final: 0, saved: false
+};
+let lastFrame = 0;
+
+const STAR_COL = ['#fff4da', '#ffc83d', '#7bd3b0', '#ff9bdc', '#8fb4ff', '#ffffff'];
+function initStars() {
+  stars = Array.from({ length: 70 }, (_, i) => {
+    const big = i % 3 === 0;
+    return {
+      x: rand(0, W), y: rand(0, H), big,
+      r: big ? rand(1.6, 3) : rand(0.8, 1.8), a: big ? rand(0.55, 0.95) : rand(0.25, 0.6),
+      v: rand(2, 8), sp: rand(0.002, 0.006), ph: rand(0, TAU),
+      col: STAR_COL[Math.floor(rand(0, STAR_COL.length))]
+    };
+  });
+}
+
+/* ========== Bố cục dọc / ngang ========== */
+function pickLayout() {
+  if (prefs.layout === 'port') return 'port';
+  if (prefs.layout === 'land') return 'land';
+  return window.innerWidth >= window.innerHeight ? 'land' : 'port';
+}
+function applyLayout() {
+  const l = pickLayout();
+  const nw = l === 'port' ? 480 : 960, nh = l === 'port' ? 760 : 600;
+  const sc = Math.min(window.innerWidth / nw, window.innerHeight / nh);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (nw !== W || nh !== H) {
+    S.dots = []; S.rings = []; S.pops = []; S.absorb = [];
+    W = nw; H = nh;
+    initStars();
+  }
+  layout = l;
+  geo();
+  document.body.classList.toggle('land', l === 'land');
+  document.body.classList.toggle('port', l === 'port');
+  cv.style.width = Math.floor(W * sc) + 'px';
+  cv.style.height = Math.floor(H * sc) + 'px';
+  pxScale = sc * dpr;
+  cv.width = Math.round(W * pxScale);
+  cv.height = Math.round(H * pxScale);
+}
+
+/* ========== Hiệu ứng (tối giản) ========== */
+function dotsBurst(x, y, color) {
+  for (let i = 0; i < 4; i++) {
+    const a = rand(-Math.PI, 0), v = rand(80, 170);
+    S.dots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.4, max: 0.4, r: rand(2.5, 4), color });
+  }
+}
+function ring(x, y, r0, r1, life, color) { S.rings.push({ x, y, r0, r1, life, max: life, color }); }
+function setBanner(text, color) { S.banner = { text, color, life: 0.7, max: 0.7 }; }
+function bigPop(text) { S.pops.push({ x: W / 2, y: H * 0.42, text, life: 1.1, max: 1.1 }); }
+
+/* ========== Luật chơi ========== */
+function multiplier() {
+  if (S.combo >= 40) return 2;
+  if (S.combo >= 20) return 1.5;
+  if (S.combo >= 10) return 1.2;
+  return 1;
+}
+
+function spawnStep(k, prog, age) {
+  // lưới nhịp: bước chẵn là phách mạnh (dày), bước lẻ là phách nhẹ (thưa, dày dần theo tiến độ)
+  const p = k % 2 === 0 ? 0.45 + 0.3 * prog : 0.04 + 0.3 * prog;
+  if (Math.random() >= p) return;
+  const lane = Math.floor(Math.random() * 4);
+  const golden = Math.random() < 0.13 || (S.combo > 0 && S.combo % 20 === 0);
+  S.notes.push({ lane, age, golden });
+}
+
+function press(lane) {
+  if (S.phase !== 'playing') return;
+  S.laneHit[lane] = 1;
+  dancePose(lane);
+
+  // chọn nốt gần ô nhất trong cột, cho phép nhấn sớm (nốt chưa tới ô vẫn ăn)
+  let best = null, bestD = Infinity;
+  for (const n of S.notes) {
+    if (n.lane !== lane) continue;
+    const s = TRAVEL - n.age;                 // >0: nốt chưa tới ô (nhấn sớm), <0: đã qua ô
+    if (s > EARLY || s < -WIN.good) continue;
+    if (!best || n.age > best.age) {
+      best = n;
+      bestD = s > 0 ? s * EARLY_EASE : -s;    // nhấn sớm chấm nhẹ tay hơn
+    }
+  }
+  if (!best) {
+    setBanner('Hụt', 'rgba(255,244,218,0.55)');
+    return;
+  }
+
+  let base, label, color;
+  if (bestD <= WIN.perfect) {
+    base = 300; label = 'Chuẩn'; color = C.butter; S.counts.perfect++; sfx.perfect();
+    ring(laneX(lane), G.judge, 20, 52, 0.3, LANE_COLORS[lane]);
+  } else if (bestD <= WIN.great) {
+    base = 200; label = 'Tốt'; color = C.mint; S.counts.great++; sfx.great();
+  } else {
+    base = 100; label = 'Được'; color = C.cream; S.counts.good++; sfx.good();
+  }
+
+  S.score += Math.round(base * multiplier() * (best.golden ? 3 : 1));
+  S.combo++;
+  if (S.combo > S.maxCombo) S.maxCombo = S.combo;
+  S.notes = S.notes.filter(n => n !== best);
+  S.absorb.push({ lane, golden: best.golden, y0: G.start + best.age * G.speed, life: 0.16, max: 0.16 });
+  dotsBurst(laneX(lane), G.judge, LANE_COLORS[lane]);
+  setBanner(label, color);
+  if (S.combo === 10 || S.combo === 20 || S.combo === 40 || S.combo === 80) {
+    bigPop('Chuỗi ' + S.combo);
+    ring(W / 2, H * 0.42, 20, 120, 0.5, C.butter);
+    danceSpin();
+  }
+}
+
+function missNote() {
+  S.combo = 0;
+  S.counts.miss++;
+  S.shake = 4;
+  setBanner('Trượt', C.coral);
+  danceMiss();
+  sfx.miss();
+  if (S.mode === 'classic' && S.counts.miss >= MAX_MISS) finish('Hết lượt');
+}
+
+/* ========== Luồng ván chơi ========== */
+const show = (id, on) => $(id).classList.toggle('hide', !on);
+
+function start() {
+  audio();
+  S.phase = 'playing';
+  S.duration = S.mode === 'classic' ? 0 : Number(S.mode);
+  S.t = -(TRAVEL - ARR0);         // nốt đầu tiên chạm vạch ở t = 300ms
+  S.stepIdx = 0;
+  S.score = 0; S.combo = 0; S.maxCombo = 0;
+  S.counts = { perfect: 0, great: 0, good: 0, miss: 0 };
+  S.notes = []; S.absorb = []; S.dots = []; S.rings = []; S.pops = [];
+  S.laneHit = [0, 0, 0, 0]; S.banner = null; S.shake = 0;
+  S.final = 0; S.saved = false;
+  resetDancer();
+  ['menu', 'end', 'pauseOv', 'how'].forEach(id => show(id, false));
+  musicBegin();
+  lastFrame = performance.now();
+}
+
+function gradeOf() {
+  const c = S.counts;
+  const total = c.perfect + c.great + c.good + c.miss;
+  const acc = total ? (c.perfect + c.great * 0.7 + c.good * 0.4) / total : 0;
+  const grade = acc >= 0.95 ? 'S' : acc >= 0.85 ? 'A' : acc >= 0.7 ? 'B' : acc >= 0.5 ? 'C' : 'D';
+  return { acc, grade };
+}
+
+function finish(reason) {
+  if (S.phase === 'over') return;
+  S.phase = 'over';
+  MUS.on = false;
+  sfx.end();
+
+  const sc = Math.max(0, Math.floor(S.score));
+  S.final = sc; S.saved = false;
+  const top = boards[S.mode][0];
+  const record = sc > 0 && (!top || sc > top.score);
+  const { acc, grade } = gradeOf();
+  const c = S.counts;
+
+  $('endTitle').textContent = reason;
+  $('endScore').textContent = sc;
+  $('endMeta').textContent = modeLabel(S.mode) + ' · Hạng ' + grade + ' · Chính xác ' + Math.round(acc * 100) + '%';
+  $('endStats').textContent = 'Chuẩn ' + c.perfect + ' · Tốt ' + c.great + ' · Được ' + c.good +
+    ' · Trượt ' + c.miss + ' · Chuỗi cao nhất ' + S.maxCombo;
+  $('endRecord').textContent = record ? 'Kỷ lục mới của chế độ này.' : '';
+  $('saveBlock').classList.toggle('hide', sc <= 0);
+  $('saveName').value = lsGet(NAME_KEY) || '';
+  $('saveName').disabled = false;
+  $('saveBtn').disabled = false;
+  $('saveMsg').textContent = '';
+  $('endBoardTitle').textContent = 'Top 10 · ' + modeLabel(S.mode);
+  renderBoard($('endBoard'), S.mode, null);
+
+  // chặn bấm nhầm do còn đang gõ phím liên tục
+  const ov = $('end');
+  show('end', true);
+  ov.style.pointerEvents = 'none';
+  setTimeout(() => { ov.style.pointerEvents = ''; }, 450);
+}
+
+function saveScore() {
+  if (S.phase !== 'over' || S.saved || S.final <= 0) return;
+  const name = ($('saveName').value.trim() || 'Ẩn danh').slice(0, 12);
+  const id = 's' + Date.now() + Math.random();
+  boards[S.mode].push({ id, name, score: S.final });
+  boards[S.mode].sort((a, b) => b.score - a.score);
+  boards[S.mode] = boards[S.mode].slice(0, 10);
+  saveBoards();
+  lsSet(NAME_KEY, name);
+  S.saved = true;
+  $('saveName').disabled = true;
+  $('saveBtn').disabled = true;
+  const inTop = boards[S.mode].some(v => v.id === id);
+  $('saveMsg').textContent = inTop ? 'Đã lưu điểm.' : 'Đã lưu, nhưng chưa vào Top 10.';
+  renderBoard($('endBoard'), S.mode, id);
+  renderMenuBoard();
+}
+
+function toMenu() {
+  S.phase = 'menu';
+  MUS.on = false;
+  try { if (ac) ac.resume(); } catch (e) {}
+  S.notes = []; S.absorb = []; S.dots = []; S.rings = []; S.pops = [];
+  ['end', 'pauseOv', 'how'].forEach(id => show(id, false));
+  show('menu', true);
+  renderMenuBoard();
+}
+
+function togglePause() {
+  if (S.phase === 'playing') {
+    S.phase = 'paused';
+    try { if (ac) ac.suspend(); } catch (e) {}
+    show('pauseOv', true);
+  } else if (S.phase === 'paused') {
+    S.phase = 'playing';
+    try { if (ac) ac.resume(); } catch (e) {}
+    lastFrame = performance.now();
+    show('pauseOv', false);
+  }
+}
+
+/* ========== Menu ========== */
+let tabMode = '30';
+function buildTabs() {
+  $('tabs').innerHTML = MODES.map(m =>
+    `<button class="tab" data-m="${m}">${modeLabel(m)}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => { b.onclick = () => setTab(b.dataset.m); });
+}
+function setTab(m) {
+  tabMode = m;
+  $('tabs').querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  renderMenuBoard();
+}
+function renderMenuBoard() { renderBoard($('menuBoard'), tabMode, null); }
+
+document.querySelectorAll('.mode').forEach(b => {
+  b.onclick = () => {
+    S.mode = b.dataset.mode;
+    document.querySelectorAll('.mode').forEach(x => x.classList.toggle('sel', x === b));
+    setTab(S.mode);
+  };
+});
+
+const LAYOUT_LABEL = { auto: 'Tự động', port: 'Dọc', land: 'Ngang' };
+function syncPrefsUI() {
+  $('soundBtn').textContent = 'Âm thanh: ' + (prefs.sound ? 'Bật' : 'Tắt');
+  $('musicBtn').textContent = 'Nhạc: ' + (prefs.music ? 'Bật' : 'Tắt');
+  $('layoutBtn').textContent = 'Khổ: ' + LAYOUT_LABEL[prefs.layout];
+}
+$('soundBtn').onclick = () => { prefs.sound = !prefs.sound; savePrefs(); syncPrefsUI(); if (prefs.sound) sfx.great(); };
+$('musicBtn').onclick = () => { prefs.music = !prefs.music; savePrefs(); syncPrefsUI(); if (prefs.music) musicPreview(); };
+$('layoutBtn').onclick = () => {
+  const order = ['auto', 'port', 'land'];
+  prefs.layout = order[(order.indexOf(prefs.layout) + 1) % order.length];
+  savePrefs(); syncPrefsUI(); applyLayout();
+};
+
+const openHow = () => show('how', true);
+const closeHow = () => show('how', false);
+$('howBtn').onclick = openHow;
+$('howClose').onclick = closeHow;
+$('start').onclick = start;
+$('retry').onclick = start;
+$('endMenu').onclick = toMenu;
+$('pauseMenu').onclick = toMenu;
+$('resume').onclick = togglePause;
+$('saveBtn').onclick = saveScore;
+
+/* ========== Điều khiển ========== */
+function toLocal(e) {
+  const r = cv.getBoundingClientRect();
+  return {
+    x: clamp((e.clientX - r.left) * W / r.width, 0, W),
+    y: clamp((e.clientY - r.top) * H / r.height, 0, H)
+  };
+}
+const pauseBtn = () => ({ x: W - 18 - 44, y: 14, w: 44, h: 44 });
+
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (S.phase !== 'playing') return;
+  audio();
+  const p = toLocal(e);
+  const b = pauseBtn();
+  if (p.x >= b.x - 6 && p.x <= b.x + b.w + 6 && p.y >= b.y - 6 && p.y <= b.y + b.h + 6) {
+    togglePause();
+    return;
+  }
+  const lane = Math.floor((p.x - G.x0) / G.laneW);
+  if (lane >= 0 && lane < 4) press(lane);
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+document.addEventListener('keydown', e => {
+  const inInput = e.target && e.target.tagName === 'INPUT';
+  if (e.code === 'Escape' || (e.code === 'KeyP' && !inInput)) {
+    e.preventDefault();
+    if (!$('how').classList.contains('hide')) { closeHow(); return; }
+    togglePause();
+    return;
+  }
+  if (inInput) {
+    if (e.code === 'Enter' && e.target.id === 'saveName') saveScore();
+    return;
+  }
+  if (S.phase !== 'playing') return;
+  const lane = KEYMAP[e.code];
+  if (lane !== undefined) {
+    e.preventDefault();
+    if (!e.repeat) press(lane);
+  }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.phase === 'playing') togglePause(); });
+window.addEventListener('blur', () => { if (S.phase === 'playing') togglePause(); });
+window.addEventListener('resize', applyLayout);
+window.addEventListener('orientationchange', () => setTimeout(applyLayout, 120));
+
+/* ========== Cập nhật ========== */
+function update(dtMs) {
+  if (S.phase === 'paused') return;
+  const dt = dtMs / 1000;
+
+  for (const s of stars) {
+    s.x -= s.v * dt;
+    if (s.x < -4) { s.x = W + 4; s.y = rand(0, H); }
+  }
+  for (const p of S.dots) {
+    p.life -= dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vx *= 0.92; p.vy = p.vy * 0.92 + 160 * dt;
+  }
+  S.dots = S.dots.filter(p => p.life > 0);
+  for (const q of S.absorb) q.life -= dt;
+  S.absorb = S.absorb.filter(q => q.life > 0);
+  for (const r of S.rings) r.life -= dt;
+  S.rings = S.rings.filter(r => r.life > 0);
+  for (const q of S.pops) { q.life -= dt; q.y -= 14 * dt; }
+  S.pops = S.pops.filter(q => q.life > 0);
+  if (S.banner) { S.banner.life -= dt; if (S.banner.life <= 0) S.banner = null; }
+  if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 30);
+  for (let i = 0; i < 4; i++) S.laneHit[i] = Math.max(0, S.laneHit[i] - dt * 6);
+
+  updateDancer(dt);
+
+  if (S.phase !== 'playing') return;
+
+  S.t += dtMs;
+  const D = S.duration * 1000;
+  if (S.mode !== 'classic' && S.t >= D) {
+    S.t = D;
+    finish('Hết giờ');
+    return;
+  }
+
+  // thả nốt theo lưới nhịp: nốt ở bước k chạm vạch đúng lúc ARR0 + k * STEP
+  const prog = S.mode === 'classic' ? Math.min(1, S.combo / 50) : clamp(S.t / D, 0, 1);
+  while (S.stepIdx * STEP + ARR0 - TRAVEL <= S.t) {
+    const k = S.stepIdx, arrive = ARR0 + k * STEP;
+    if (S.mode === 'classic' || arrive <= D - 150) spawnStep(k, prog, S.t - (arrive - TRAVEL));
+    S.stepIdx++;
+  }
+  musicTick();
+
+  for (let i = S.notes.length - 1; i >= 0; i--) {
+    const n = S.notes[i];
+    n.age += dtMs;
+    if (n.age - TRAVEL > WIN.good) {
+      S.notes.splice(i, 1);
+      missNote();
+      if (S.phase === 'over') return;
+    }
+  }
+}
+
+/* ========== Vẽ ========== */
+function rrect(x, y, w, h, r) {
+  g.beginPath();
+  if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
+}
+
+function drawArrow(dir, k, color) {
+  g.save();
+  g.rotate(dir);
+  g.fillStyle = color;
+  g.beginPath();
+  g.moveTo(-0.28 * k, -0.1 * k);
+  g.lineTo(0.02 * k, -0.1 * k);
+  g.lineTo(0.02 * k, -0.24 * k);
+  g.lineTo(0.3 * k, 0);
+  g.lineTo(0.02 * k, 0.24 * k);
+  g.lineTo(0.02 * k, 0.1 * k);
+  g.lineTo(-0.28 * k, 0.1 * k);
+  g.closePath();
+  g.fill();
+  g.restore();
+}
+
+// ngôi sao 4 cánh lấp lánh
+function sparkle(x, y, k) {
+  g.beginPath();
+  g.moveTo(x, y - k);
+  g.quadraticCurveTo(x, y, x + k, y);
+  g.quadraticCurveTo(x, y, x, y + k);
+  g.quadraticCurveTo(x, y, x - k, y);
+  g.quadraticCurveTo(x, y, x, y - k);
+  g.fill();
+}
+const PAL_RGB = ['239,91,69', '255,200,61', '123,211,176', '255,155,220', '143,180,255'];
+
+function drawStars() {
+  const T = lastFrame;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  for (const s of stars) {
+    const tw = 0.5 + 0.5 * Math.sin(T * s.sp + s.ph);
+    g.globalAlpha = s.a * (0.2 + 0.8 * tw);
+    g.fillStyle = s.col;
+    if (s.big) sparkle(s.x, s.y, s.r * (2 + 2.6 * tw));
+    else { g.beginPath(); g.arc(s.x, s.y, s.r, 0, TAU); g.fill(); }
+  }
+  g.restore();
+  g.globalAlpha = 1;
+}
+
+// đốm sáng từ quả cầu disco quét khắp nền
+function drawSpots() {
+  const T = lastFrame;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  const span = Math.max(80, G.floorTop - G.ball.y - 60);
+  for (let k = 0; k < 14; k++) {
+    const a = k * 2.399 + T * 0.00022 * (1 + (k % 3) * 0.35);
+    const x = W / 2 + Math.cos(a) * W * 0.62;
+    const y = G.ball.y + 40 + (0.5 + 0.5 * Math.sin(k * 1.7 + T * 0.00035)) * span;
+    const r = 16 + (k % 4) * 8;
+    const col = PAL_RGB[k % 5];
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(' + col + ',0.34)');
+    gr.addColorStop(1, 'rgba(' + col + ',0)');
+    g.fillStyle = gr;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  g.restore();
+}
+
+function drawCountdown() {
+  if (S.phase !== 'playing' && S.phase !== 'paused') return;
+  if (S.mode === 'classic') return;
+  const remain = S.duration - Math.max(0, S.t) / 1000;
+  if (remain > 5 || remain <= 0) return;
+  g.globalAlpha = 0.18;
+  g.fillStyle = C.coral;
+  g.font = Math.round(Math.min(W, H) * 0.5) + 'px ' + FONT;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(String(Math.ceil(remain)), W / 2, H / 2 - 40);
+  g.globalAlpha = 1;
+  g.textBaseline = 'alphabetic';
+  g.textAlign = 'left';
+}
+
+/* ========== Người nhảy: khớp xương, chuyển động lò xo, nhảy theo nhịp ========== */
+// Góc tính bằng độ, hệ toạ độ màn hình: 0 = sang phải, 90 = xuống, 180 = sang trái, 270 = lên.
+const IDLE = { lean: 0, air: 0, eye: 0, sway: 0, tilt: 0, aLu: 100, aLf: 95, aRu: 80, aRf: 85, lLt: 98, lLs: 92, lRt: 82, lRs: 88 };
+const KEYS = Object.keys(IDLE);
+const mk = o => Object.assign({}, IDLE, o);
+function mirrorPose(p) {
+  const m = a => 180 - a;
+  return { lean: -p.lean, air: p.air, eye: -p.eye, sway: -p.sway, tilt: -p.tilt,
+    aLu: m(p.aRu), aLf: m(p.aRf), aRu: m(p.aLu), aRf: m(p.aLf),
+    lLt: m(p.lRt), lLs: m(p.lRs), lRt: m(p.lLt), lRs: m(p.lLs) };
+}
+const LEFTS = [
+  mk({ lean: -9, eye: -2, tilt: -6, sway: -3, aLu: 180, aLf: 180, aRu: 45, aRf: 215, lLt: 118, lLs: 82, lRt: 82, lRs: 90 }),
+  mk({ lean: -14, eye: -2, tilt: -8, sway: -4, aLu: 215, aLf: 200, aRu: 20, aRf: 5, lLt: 118, lLs: 82, lRt: 70, lRs: 95 }),
+  mk({ lean: -6, eye: -2, tilt: -10, sway: -4, aLu: 225, aLf: 225, aRu: 50, aRf: 130, lLt: 125, lLs: 80, lRt: 75, lRs: 92 })
+];
+const UPS = [
+  mk({ air: 7, aLu: 235, aLf: 255, aRu: 305, aRf: 285, lLt: 106, lLs: 98, lRt: 74, lRs: 82 }),
+  mk({ air: 8, lean: 6, tilt: 6, aLu: 262, aLf: 268, aRu: 45, aRf: 135, lLt: 100, lLs: 94, lRt: 50, lRs: 105 }),
+  mk({ air: 6, aLu: 262, aLf: 300, aRu: 278, aRf: 240, lLt: 100, lLs: 95, lRt: 80, lRs: 85 })
+];
+const DOWNS = [
+  mk({ aLu: 120, aLf: 95, aRu: 60, aRf: 85, lLt: 150, lLs: 60, lRt: 30, lRs: 120 }),
+  mk({ lean: 6, aLu: 70, aLf: 15, aRu: 110, aRf: 165, lLt: 150, lLs: 60, lRt: 30, lRs: 120 }),
+  mk({ lean: 8, tilt: 8, aLu: 110, aLf: 95, aRu: 300, aRf: 290, lLt: 140, lLs: 65, lRt: 40, lRs: 115 })
+];
+const POSES = [LEFTS, UPS, DOWNS, LEFTS.map(mirrorPose)];
+const MISS_POSE = mk({ lean: 8, tilt: 10, aLu: 110, aLf: 100, aRu: 85, aRf: 90, lLt: 100, lLs: 95, lRt: 85, lRs: 92 });
+const GROOVE_A = mk({ lean: -4, sway: -3, tilt: -6, eye: -1, aLu: 125, aLf: 75, aRu: 20, aRf: 285, lLt: 96, lLs: 92, lRt: 58, lRs: 100 });
+const GROOVE_B = mirrorPose(GROOVE_A);
+const SPIN_POSE = UPS[0];
+
+const ANG = /^[al][LR]/;   // các khớp tính bằng góc
+const D = {
+  cur: Object.assign({}, IDLE), sm: Object.assign({}, IDLE), clock: 0, vel: {}, tgt: GROOVE_A,
+  hold: 0, last: [-1, -1, -1, -1], beat: -9999, groove: true, spin: 0, spinning: false
+};
+KEYS.forEach(k => { D.vel[k] = 0; });
+
+function dancePose(lane) {
+  let v;
+  do { v = Math.floor(Math.random() * 3); } while (v === D.last[lane]);
+  D.last[lane] = v;
+  D.tgt = POSES[lane][v];
+  D.hold = 0.5;
+  D.vel.air += lane === 1 ? 60 : 34;     // nhún theo mỗi lần nhấn
+}
+function danceMiss() {
+  if (D.hold > 0.15) return;
+  D.tgt = MISS_POSE;
+  D.hold = 0.4;
+}
+function danceSpin() {
+  D.spinning = true; D.spin = 0.001;
+  D.tgt = SPIN_POSE; D.hold = 0.75;
+  D.vel.air += 70;
+}
+function resetDancer() {
+  D.cur = Object.assign({}, IDLE); D.sm = Object.assign({}, IDLE);
+  KEYS.forEach(k => { D.vel[k] = 0; });
+  D.tgt = GROOVE_A; D.hold = 0; D.beat = -9999; D.groove = true; D.spin = 0; D.spinning = false;
+  D.last = [-1, -1, -1, -1];
+}
+function updateDancer(dt) {
+  // theo nhịp: mỗi phách đổi chân, nhún người, gật đầu
+  const beat = Math.floor((S.t - ARR0) / (STEP * 2));
+  if (S.phase === 'playing' && beat !== D.beat) {
+    D.beat = beat;
+    D.groove = !D.groove;
+    D.vel.air += 42;
+    D.vel.tilt += D.groove ? 70 : -70;
+  }
+  D.hold -= dt;
+  if (D.hold <= 0) D.tgt = D.groove ? GROOVE_A : GROOVE_B;
+  if (D.spinning) {
+    D.spin += dt * 9;
+    if (D.spin >= TAU) { D.spinning = false; D.spin = 0; }
+  }
+  // lọc mục tiêu (đổi tư thế trượt êm, không giật) + đi đường góc ngắn nhất (hết xoay vòng tay)
+  D.clock += dt;
+  const al = 1 - Math.exp(-dt * 14);
+  for (const k of KEYS) {
+    let d = D.tgt[k] - D.sm[k];
+    if (ANG.test(k)) d = (((d % 360) + 540) % 360) - 180;
+    D.sm[k] += d * al;
+  }
+  // lò xo gần tắt dần tới hạn: mượt, chỉ vọt nhẹ
+  const K = 190, Cd = 23, n = 4, h = dt / n;
+  for (let s = 0; s < n; s++) {
+    for (const k of KEYS) {
+      D.vel[k] += (K * (D.sm[k] - D.cur[k]) - Cd * D.vel[k]) * h;
+      D.cur[k] += D.vel[k] * h;
+    }
+  }
+}
+
+function drawDancer() {
+  const P = D.cur, s = G.dance.s, R = Math.PI / 180;
+  const TH = 22, SH = 22, UA = 20, FA = 18;
+  const vec = (a, l) => [Math.cos(a * R) * l, Math.sin(a * R) * l];
+  const lt = vec(P.lLt, TH), ls = vec(P.lLs, SH), rt = vec(P.lRt, TH), rs = vec(P.lRs, SH);
+  const maxDy = Math.max(lt[1] + ls[1], rt[1] + rs[1]) + 3.5;
+  const bob = 3.4 * (0.5 + 0.5 * Math.sin(D.clock * TAU / (STEP * 2 / 1000) - 1.2));   // nhún liên tục theo nhịp
+  const air = Math.max(P.air, -2) + bob;
+  const hipY = -maxDy - air;
+  const ow = 2.5 / s;
+
+  let fx = 1;
+  if (D.spinning) { fx = Math.cos(D.spin); fx = (fx < 0 ? -1 : 1) * Math.max(0.05, Math.abs(fx)); }
+
+  g.save();
+  g.translate(G.dance.x, G.ground);
+  g.scale(s * fx, s);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+
+  const limb = (x0, y0, x1, y1, w, color) => {
+    g.strokeStyle = C.ink; g.lineWidth = w + ow * 2;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    g.strokeStyle = color; g.lineWidth = w;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  };
+  const blob = (x, y, rx, ry, color) => {
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU);
+    g.fillStyle = color; g.fill();
+    g.strokeStyle = C.ink; g.lineWidth = ow; g.stroke();
+  };
+
+  // bóng nền (khối phẳng)
+  g.globalAlpha = 0.5;
+  g.fillStyle = C.ink;
+  g.beginPath(); g.ellipse(0, 0, Math.max(10, 24 - air), 3.5, 0, 0, TAU); g.fill();
+  g.globalAlpha = 1;
+
+  g.translate(P.sway + Math.sin(D.clock * TAU * 0.9) * 1.8, 0);
+
+  // chân và giày
+  const legs = [[-5, lt, ls, -1], [5, rt, rs, 1]];
+  for (const [hx, t, sh, sg] of legs) {
+    const kx = hx + t[0], ky = hipY + t[1];
+    const ax = kx + sh[0], ay = ky + sh[1];
+    limb(hx, hipY, kx, ky, 9, C.mint);
+    limb(kx, ky, ax, ay, 9, C.mint);
+    blob(ax + sg * 2.5, ay + 0.5, 6.2, 3.4, C.butter);
+  }
+
+  // thân (áo)
+  const L = (P.lean + Math.sin(D.clock * TAU * 0.9 + 0.8) * 2.6) * R, dx = Math.sin(L), dy = -Math.cos(L), px = Math.cos(L), py = Math.sin(L);
+  const hx = 0, hy = hipY;
+  limb(hx, hy, hx + dx * 30, hy + dy * 30, 19, C.coral);
+
+  // đầu
+  const cx = hx + dx * 46, cy = hy + dy * 46;
+  g.beginPath(); g.arc(cx, cy, 11, 0, TAU);
+  g.fillStyle = C.cream; g.fill();
+  g.strokeStyle = C.ink; g.lineWidth = ow; g.stroke();
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(L + P.tilt * R);
+  g.fillStyle = C.ink;
+  g.beginPath(); g.arc(0, 0, 11.4, Math.PI * 1.02, Math.PI * 1.98); g.closePath(); g.fill();
+  g.beginPath(); g.arc(-4 + P.eye, 1.5, 1.5, 0, TAU); g.arc(4 + P.eye, 1.5, 1.5, 0, TAU); g.fill();
+  g.strokeStyle = C.ink; g.lineWidth = 1.2;
+  g.beginPath(); g.arc(P.eye, 4, 2.6, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
+  g.restore();
+
+  // tay
+  const nx = hx + dx * 31, ny = hy + dy * 31;
+  const arms = [[nx - px * 9, ny - py * 9, P.aLu, P.aLf], [nx + px * 9, ny + py * 9, P.aRu, P.aRf]];
+  for (const [sx, sy, au, af] of arms) {
+    const u = vec(au, UA), f = vec(af, FA);
+    const ex = sx + u[0], ey = sy + u[1];
+    const wx = ex + f[0], wy = ey + f[1];
+    limb(sx, sy, ex, ey, 7.5, C.coral);
+    limb(ex, ey, wx, wy, 6.5, C.cream);
+    blob(wx, wy, 4.6, 4.6, C.cream);
+  }
+
+  g.restore();
+}
+
+/* ========== Sàn disco: quả cầu, tia đèn, gạch sàn nhấp nháy theo nhịp ========== */
+const PAL = [C.coral, C.butter, C.mint];
+const stepNow = () => Math.floor((S.t - ARR0) / STEP);
+const beatNow = () => Math.floor(stepNow() / 2);
+
+function drawBeams() {
+  const bx = W / 2, by = G.ball.y, L = H;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 5; i++) {
+    const a = Math.sin(S.t * 0.0006 + lastFrame * 0.0004 + i * 1.7) * 0.45 + (i - 2) * 0.42;
+    const gr = g.createLinearGradient(bx, by, bx, by + L);
+    gr.addColorStop(0, 'rgba(' + PAL_RGB[i] + ',0.18)');
+    gr.addColorStop(1, 'rgba(' + PAL_RGB[i] + ',0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(bx, by);
+    g.lineTo(bx + Math.tan(a - 0.07) * L, by + L);
+    g.lineTo(bx + Math.tan(a + 0.07) * L, by + L);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+}
+
+function drawBall() {
+  const bx = W / 2, by = G.ball.y, R = G.ball.r;
+  const st = stepNow(), rot = lastFrame * 0.0007;
+  {
+    const T = lastFrame, gl = g.createRadialGradient(bx, by, R * 0.6, bx, by, R * 3.4);
+    gl.addColorStop(0, 'rgba(255,244,218,0.42)'); gl.addColorStop(1, 'rgba(255,244,218,0)');
+    g.save(); g.globalCompositeOperation = 'lighter';
+    g.fillStyle = gl; g.fillRect(bx - R * 3.4, by - R * 3.4, R * 6.8, R * 6.8);
+    g.restore();
+  }
+  g.save();
+  g.strokeStyle = C.ink; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(bx, 0); g.lineTo(bx, by - R); g.stroke();
+  g.beginPath(); g.arc(bx, by, R, 0, TAU); g.clip();
+  g.fillStyle = C.cream; g.fillRect(bx - R, by - R, R * 2, R * 2);
+  const ROWS = 6, COLS = 10;
+  for (let i = 0; i < ROWS; i++) {
+    const p0 = -Math.PI / 2 + i * Math.PI / ROWS, p1 = p0 + Math.PI / ROWS, pm = (p0 + p1) / 2;
+    const y0 = by + R * Math.sin(p0), y1 = by + R * Math.sin(p1);
+    for (let j = 0; j < COLS; j++) {
+      const t0 = rot + j * TAU / COLS, t1 = t0 + TAU / COLS, tm = (t0 + t1) / 2;
+      if (Math.cos(tm) <= 0.05) continue;
+      const x0 = bx + R * Math.cos(pm) * Math.sin(t0), x1 = bx + R * Math.cos(pm) * Math.sin(t1);
+      const lit = (i * 7 + j * 3 + st) % 9 === 0;
+      g.fillStyle = lit ? PAL[(((i + j + st) % 3) + 3) % 3] : ((i + j) % 2 ? C.cream : '#e3d8bb');
+      g.fillRect(Math.min(x0, x1), y0, Math.abs(x1 - x0), y1 - y0);
+      g.strokeStyle = C.ink; g.lineWidth = 1;
+      g.strokeRect(Math.min(x0, x1), y0, Math.abs(x1 - x0), y1 - y0);
+    }
+  }
+  g.restore();
+  g.strokeStyle = C.ink; g.lineWidth = 2.5;
+  g.beginPath(); g.arc(bx, by, R, 0, TAU); g.stroke();
+  g.fillStyle = C.ink;
+  g.fillRect(bx - 4, by - R - 5, 8, 6);
+  // tia lấp lánh trên quả cầu
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 6; k++) {
+    const tw = Math.max(0, Math.sin(lastFrame * 0.004 + k * 2.1));
+    if (tw < 0.15) continue;
+    const a = k * 1.05 + rot * 0.8;
+    const x = bx + Math.cos(a) * R * 0.75, y = by + Math.sin(a * 1.3) * R * 0.7;
+    g.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * tw) + ')';
+    sparkle(x, y, R * (0.25 + 0.4 * tw));
+  }
+  g.restore();
+}
+
+function drawFloor() {
+  const top = G.floorTop, rows = G.floorRows, cols = 8;
+  const b = beatNow(), T = lastFrame, glows = [];
+  const f = t => 0.6 + 0.4 * t;
+  const pt = (c, t) => [W / 2 + (c - cols / 2) * (W / cols) * f(t), top + (H - top) * t];
+  g.lineJoin = 'round';
+  for (let r = 0; r < rows; r++) {
+    const t0 = r / rows, t1 = (r + 1) / rows;
+    for (let c = 0; c < cols; c++) {
+      const a = pt(c, t0), bb = pt(c + 1, t0), cc = pt(c + 1, t1), d = pt(c, t1);
+      let fill = (r + c) % 2 ? C.ink : '#232c4c';
+      let lit = false, gi = 0;
+      if ((c + r * 2 + b) % 6 === 0) { gi = (((b + r) % 3) + 3) % 3; fill = PAL[gi]; lit = true; }
+      else if ((c * 3 + r + b * 2) % 11 === 0) { gi = (((b + c) % 3) + 3) % 3; fill = PAL[gi]; lit = true; }
+      g.beginPath();
+      g.moveTo(a[0], a[1]); g.lineTo(bb[0], bb[1]); g.lineTo(cc[0], cc[1]); g.lineTo(d[0], d[1]);
+      g.closePath();
+      g.fillStyle = fill; g.fill();
+      // mặt gương bóng loáng, lóe sáng lệch pha từng ô
+      const sh = 0.5 + 0.5 * Math.sin(T * 0.0032 + c * 0.9 + r * 1.4);
+      g.fillStyle = 'rgba(255,255,255,' + (lit ? 0.16 + 0.16 * sh : 0.02 + 0.08 * sh) + ')';
+      g.fill();
+      g.strokeStyle = lit ? C.ink : 'rgba(255,244,218,0.16)';
+      g.lineWidth = lit ? 2 : 1; g.stroke();
+      if (lit) glows.push([(a[0] + cc[0]) / 2, (a[1] + cc[1]) / 2, (bb[0] - a[0] + cc[0] - d[0]) / 2, gi]);
+    }
+  }
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  // ô sáng toả sáng ra xung quanh
+  for (const [x, y, w, gi] of glows) {
+    const rad = w * 1.1, col = PAL_RGB[gi];
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, 'rgba(' + col + ',0.5)');
+    gr.addColorStop(1, 'rgba(' + col + ',0)');
+    g.fillStyle = gr;
+    g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  // dải sáng quét ngang sàn
+  const sx = ((T * 0.00016) % 1.6 - 0.3) * W;
+  const sw = g.createLinearGradient(sx - 110, 0, sx + 110, 0);
+  sw.addColorStop(0, 'rgba(255,255,255,0)');
+  sw.addColorStop(0.5, 'rgba(255,255,255,0.14)');
+  sw.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sw;
+  g.fillRect(sx - 110, top, 220, H - top);
+  // lấp lánh li ti trên sàn
+  for (let i = 0; i < 18; i++) {
+    const tw = Math.max(0, Math.sin(T * 0.0042 + i * 2.37));
+    if (tw < 0.2) continue;
+    const p = pt(((i * 0.618034) % 1) * cols, ((i * 0.381966 + 0.13) % 1));
+    g.fillStyle = 'rgba(255,255,255,' + (0.35 + 0.65 * tw) + ')';
+    sparkle(p[0], p[1], 3 + 8 * tw);
+  }
+  g.restore();
+}
+
+function drawLanes() {
+  const b = beatNow();
+  for (let i = 0; i < 4; i++) {
+    const x = G.x0 + G.laneW * i;
+    for (let r = 0; ; r++) {
+      const y1 = G.lineY - r * G.laneW, y0 = Math.max(0, y1 - G.laneW);
+      if (y1 <= 0) break;
+      const lit = (i * 3 + r * 2 + b) % 5 === 0;
+      g.globalAlpha = lit ? 0.34 : ((i + r) % 2 ? 0.07 : 0.03);
+      g.fillStyle = lit ? PAL[(((i + r + b) % 3) + 3) % 3] : C.cream;
+      g.fillRect(x + 1, y0 + 1, G.laneW - 2, y1 - y0 - 2);
+    }
+    if (S.laneHit[i] > 0) {
+      g.globalAlpha = S.laneHit[i] * 0.14;
+      g.fillStyle = C.cream;
+      g.fillRect(x, 0, G.laneW, G.lineY);
+    }
+  }
+  g.globalAlpha = 0.14;
+  g.fillStyle = C.cream;
+  for (let i = 0; i <= 4; i++) g.fillRect(G.x0 + G.laneW * i - 0.75, 0, 1.5, G.lineY);
+  g.globalAlpha = 0.5;
+  g.fillRect(G.x0, G.lineY, G.laneW * 4, 2);
+  g.globalAlpha = 1;
+
+  // ô đích
+  const s = G.size;
+  for (let i = 0; i < 4; i++) {
+    const x = laneX(i), hit = S.laneHit[i];
+    g.save();
+    g.translate(x, G.judge);
+    rrect(-s / 2, -s / 2, s, s, 12);
+    g.fillStyle = hit > 0.05 ? LANE_COLORS[i] : C.navy; g.fill();
+    g.strokeStyle = LANE_COLORS[i];
+    g.lineWidth = 3;
+    g.stroke();
+    drawArrow(LANE_DIR[i], s * 0.8, hit > 0.05 ? C.ink : LANE_COLORS[i]);
+    g.restore();
+  }
+}
+
+function drawNotes() {
+  const s = G.size;
+  for (const n of S.notes) {
+    const x = laneX(n.lane), y = G.start + n.age * G.speed;
+    const color = LANE_COLORS[n.lane];
+    g.save();
+    g.translate(x, y);
+    g.lineJoin = 'round';
+    rrect(-s / 2, -s / 2, s, s, 12);
+    if (n.golden) {
+      g.fillStyle = C.ink; g.fill();
+      g.strokeStyle = color; g.lineWidth = 4; g.stroke();
+      drawArrow(LANE_DIR[n.lane], s * 0.8, color);
+    } else {
+      g.fillStyle = color; g.fill();
+      g.strokeStyle = C.ink; g.lineWidth = 2.5; g.stroke();
+      drawArrow(LANE_DIR[n.lane], s * 0.8, C.ink);
+    }
+    g.restore();
+  }
+}
+
+function drawAbsorb() {
+  const s = G.size;
+  for (const q of S.absorb) {
+    const k = 1 - q.life / q.max;            // 0 -> 1
+    const e = 1 - (1 - k) * (1 - k);         // trượt nhanh rồi chậm lại
+    const y = q.y0 + (G.judge - q.y0) * e;
+    const sc = 1 - 0.2 * k;
+    const color = LANE_COLORS[q.lane];
+    g.save();
+    g.globalAlpha = 1 - k * k;
+    g.translate(laneX(q.lane), y);
+    g.scale(sc, sc);
+    g.lineJoin = 'round';
+    rrect(-s / 2, -s / 2, s, s, 12);
+    if (q.golden) {
+      g.fillStyle = C.ink; g.fill();
+      g.strokeStyle = color; g.lineWidth = 4; g.stroke();
+      drawArrow(LANE_DIR[q.lane], s * 0.8, color);
+    } else {
+      g.fillStyle = color; g.fill();
+      g.strokeStyle = C.ink; g.lineWidth = 2.5; g.stroke();
+      drawArrow(LANE_DIR[q.lane], s * 0.8, C.ink);
+    }
+    g.restore();
+  }
+}
+
+function drawFx() {
+  for (const r of S.rings) {
+    const k = 1 - r.life / r.max;
+    g.globalAlpha = r.life / r.max;
+    g.strokeStyle = r.color;
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * k, 0, TAU); g.stroke();
+  }
+  for (const p of S.dots) {
+    g.globalAlpha = clamp(p.life / p.max, 0, 1);
+    g.fillStyle = p.color;
+    g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  for (const q of S.pops) {
+    g.globalAlpha = clamp(q.life / q.max * 2, 0, 1);
+    g.font = '40px ' + FONT;
+    g.lineWidth = 6;
+    g.strokeStyle = C.ink;
+    g.strokeText(q.text, q.x, q.y);
+    g.fillStyle = C.butter;
+    g.fillText(q.text, q.x, q.y);
+  }
+  g.globalAlpha = 1;
+  g.textAlign = 'left';
+}
+
+function drawHUD() {
+  if (S.phase === 'menu') return;
+  g.textAlign = 'left';
+
+  g.fillStyle = C.cream;
+  g.font = '42px ' + FONT;
+  g.fillText(String(Math.floor(S.score)), 18, 48);
+
+  if (S.combo >= 5) {
+    g.fillStyle = C.butter;
+    g.font = '18px ' + FONT;
+    const m = multiplier();
+    g.fillText('Chuỗi ' + S.combo + (m > 1 ? ' · ' + fmtMult(m) : ''), 18, 74);
+  }
+
+  // thời gian hoặc số nốt lỡ: góc phải, dưới nút tạm dừng (giữa trên là quả cầu disco)
+  g.textAlign = 'right';
+  const rx = W - 18;
+  if (S.mode === 'classic') {
+    g.fillStyle = S.counts.miss >= MAX_MISS - 3 ? C.coral : C.cream;
+    g.font = '28px ' + FONT;
+    g.fillText('Lỡ ' + S.counts.miss + '/' + MAX_MISS, rx, 96);
+  } else {
+    const remain = Math.max(0, S.duration - Math.max(0, S.t) / 1000);
+    const sec = Math.ceil(remain);
+    const label = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    const urgent = remain <= 5;
+    g.fillStyle = urgent ? C.coral : C.cream;
+    g.font = '30px ' + FONT;
+    g.fillText(label, rx, 96);
+    const bw = 90, bx = rx - bw, by = 106;
+    g.fillStyle = 'rgba(255,244,218,0.2)';
+    g.fillRect(bx, by, bw, 4);
+    g.fillStyle = urgent ? C.coral : C.mint;
+    g.fillRect(bx, by, bw * clamp(remain / S.duration, 0, 1), 4);
+  }
+
+  // dòng chấm điểm (một dòng)
+  g.textAlign = 'center';
+  if (S.banner) {
+    g.globalAlpha = clamp(S.banner.life / S.banner.max * 2, 0, 1);
+    g.fillStyle = S.banner.color;
+    g.font = '26px ' + FONT;
+    g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = C.ink;
+    g.strokeText(S.banner.text, W / 2, G.bannerY);
+    g.fillText(S.banner.text, W / 2, G.bannerY);
+    g.globalAlpha = 1;
+  }
+  g.textAlign = 'left';
+
+  // nút tạm dừng
+  const b = pauseBtn();
+  g.fillStyle = C.cream;
+  rrect(b.x, b.y, b.w, b.h, 10);
+  g.fill();
+  g.fillStyle = C.ink;
+  g.fillRect(b.x + 14, b.y + 12, 6, 20);
+  g.fillRect(b.x + 24, b.y + 12, 6, 20);
+}
+
+function draw() {
+  g.setTransform(pxScale, 0, 0, pxScale, 0, 0);
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1a2145'); bg.addColorStop(0.55, '#2c2966'); bg.addColorStop(1, '#3b2569');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+
+  g.save();
+  if (S.shake > 0.2) g.translate(rand(-S.shake, S.shake), rand(-S.shake, S.shake));
+  drawStars();
+  drawCountdown();
+  drawBeams();
+  drawSpots();
+  drawBall();
+  drawFloor();
+  drawLanes();
+  drawDancer();
+  drawNotes();
+  drawAbsorb();
+  drawFx();
+  g.restore();
+
+  drawHUD();
+}
+
+/* ========== Vòng lặp ========== */
+function loop(now) {
+  let dt = now - lastFrame;
+  if (!isFinite(dt) || dt <= 0) dt = 16;
+  dt = Math.min(50, dt);
+  lastFrame = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ========== Khởi động ========== */
+if (document.fonts && document.fonts.load) {
+  const vn = 'Tiếng Việt ắằẳẵặấầẩẫậếềểễệốồổỗộớờởỡợứừửữựỳỷỹỵđ';
+  ['400', '600', '800'].forEach(w => document.fonts.load(w + ' 20px "Baloo 2"', vn).catch(() => {}));
+}
+buildTabs();
+setTab('30');
+syncPrefsUI();
+initStars();
+applyLayout();
+lastFrame = performance.now();
+requestAnimationFrame(loop);
+window.__S = S;   // phục vụ kiểm thử
+})();
+</script>
+</body>
+</html>
